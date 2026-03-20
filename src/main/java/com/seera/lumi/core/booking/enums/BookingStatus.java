@@ -1,10 +1,11 @@
 package com.seera.lumi.core.booking.enums;
 
 public enum BookingStatus {
-    AWAITING_PAYMENT,
-    CONFIRMED,
+    CREATED,
+    ONGOING,
     CANCELLED,
     COMPLETED,
-    ACTIVE,
-    CONFIRMED_PAY_LATER
+    NO_SHOW,
+    UPCOMING,
+    PENDING
 }

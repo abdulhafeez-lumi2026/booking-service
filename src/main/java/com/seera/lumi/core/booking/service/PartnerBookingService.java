@@ -32,8 +32,8 @@ public class PartnerBookingService {
     private static final String BOOKING_MODE_PAY_LATER = "PAY_LATER";
     private static final String CURRENCY_SAR = "SAR";
     private static final Set<BookingStatus> CANCELLABLE_STATUSES = Set.of(
-            BookingStatus.CONFIRMED_PAY_LATER,
-            BookingStatus.CONFIRMED
+            BookingStatus.CREATED,
+            BookingStatus.UPCOMING
     );
 
     private final BookingRepository bookingRepository;
@@ -69,7 +69,7 @@ public class PartnerBookingService {
                 .pickupBranchId(request.getPickupBranchId())
                 .dropOffBranchId(request.getDropOffBranchId())
                 .vehicleGroupId(request.getVehicleGroupId())
-                .status(BookingStatus.CONFIRMED_PAY_LATER)
+                .status(BookingStatus.CREATED)
                 .bookingSource(BookingSource.PARTNER)
                 .bookingPrice(bookingPrice)
                 .createdOn(now)

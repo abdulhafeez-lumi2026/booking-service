@@ -106,7 +106,7 @@ class PartnerBookingServiceTest {
                 .pickupBranchId(1L)
                 .dropOffBranchId(2L)
                 .vehicleGroupId(10L)
-                .status(BookingStatus.CONFIRMED_PAY_LATER)
+                .status(BookingStatus.CREATED)
                 .bookingSource(BookingSource.PARTNER)
                 .bookingPrice(bookingPrice)
                 .createdOn(LocalDateTime.now())
@@ -168,7 +168,7 @@ class PartnerBookingServiceTest {
         partnerBookingService.createPartnerBooking(request);
 
         Booking capturedBooking = bookingCaptor.getValue();
-        assertEquals(BookingStatus.CONFIRMED_PAY_LATER, capturedBooking.getStatus());
+        assertEquals(BookingStatus.CREATED, capturedBooking.getStatus());
     }
 
     @Test
@@ -251,8 +251,8 @@ class PartnerBookingServiceTest {
     // -------------------------------------------------------------------------
 
     @Test
-    void cancelPartnerBooking_success_confirmedPayLater() {
-        savedBooking.setStatus(BookingStatus.CONFIRMED_PAY_LATER);
+    void cancelPartnerBooking_success_created() {
+        savedBooking.setStatus(BookingStatus.CREATED);
         when(bookingRepository.findByReferenceNo("PB_ABCDEF1234567890")).thenReturn(Optional.of(savedBooking));
         when(bookingPartnerRepository.findByBookingId(100L)).thenReturn(Optional.of(savedPartner));
         when(bookingRepository.save(any(Booking.class))).thenReturn(savedBooking);
@@ -270,8 +270,8 @@ class PartnerBookingServiceTest {
     }
 
     @Test
-    void cancelPartnerBooking_success_confirmed() {
-        savedBooking.setStatus(BookingStatus.CONFIRMED);
+    void cancelPartnerBooking_success_upcoming() {
+        savedBooking.setStatus(BookingStatus.UPCOMING);
         when(bookingRepository.findByReferenceNo("PB_ABCDEF1234567890")).thenReturn(Optional.of(savedBooking));
         when(bookingPartnerRepository.findByBookingId(100L)).thenReturn(Optional.of(savedPartner));
         when(bookingRepository.save(any(Booking.class))).thenReturn(savedBooking);
@@ -300,7 +300,7 @@ class PartnerBookingServiceTest {
 
     @Test
     void cancelPartnerBooking_setsZeroCancellationFee() {
-        savedBooking.setStatus(BookingStatus.CONFIRMED_PAY_LATER);
+        savedBooking.setStatus(BookingStatus.CREATED);
         when(bookingRepository.findByReferenceNo("PB_ABCDEF1234567890")).thenReturn(Optional.of(savedBooking));
         when(bookingPartnerRepository.findByBookingId(100L)).thenReturn(Optional.of(savedPartner));
         when(bookingRepository.save(any(Booking.class))).thenReturn(savedBooking);
@@ -337,7 +337,7 @@ class PartnerBookingServiceTest {
                 .id(101L)
                 .referenceNo("PB_SECOND0000000000")
                 .displayId("PB-SECOND00")
-                .status(BookingStatus.CONFIRMED)
+                .status(BookingStatus.CREATED)
                 .bookingSource(BookingSource.PARTNER)
                 .pickupBranchId(3L)
                 .dropOffBranchId(4L)
