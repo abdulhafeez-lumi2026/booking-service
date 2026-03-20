@@ -4,16 +4,19 @@ import com.seera.lumi.core.booking.controller.request.CreatePartnerBookingReques
 import com.seera.lumi.core.booking.controller.response.CancelPartnerBookingResponse;
 import com.seera.lumi.core.booking.controller.response.PartnerBookingResponse;
 import com.seera.lumi.core.booking.entity.Booking;
+import com.seera.lumi.core.booking.entity.BookingPartner;
 import com.seera.lumi.core.booking.entity.BookingPrice;
 import com.seera.lumi.core.booking.enums.BookingSource;
 import com.seera.lumi.core.booking.enums.BookingStatus;
 import com.seera.lumi.core.booking.exception.BookingNotFoundException;
+import com.seera.lumi.core.booking.repository.BookingPartnerRepository;
 import com.seera.lumi.core.booking.repository.BookingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -34,6 +37,7 @@ public class PartnerBookingService {
     );
 
     private final BookingRepository bookingRepository;
+    private final BookingPartnerRepository bookingPartnerRepository;
 
     @Transactional
     public PartnerBookingResponse createPartnerBooking(CreatePartnerBookingRequest request) {
@@ -68,9 +72,6 @@ public class PartnerBookingService {
                 .status(BookingStatus.CONFIRMED_PAY_LATER)
                 .bookingSource(BookingSource.PARTNER)
                 .bookingPrice(bookingPrice)
-                .source(SOURCE_PARTNER)
-                .partnerCode(request.getPartnerCode())
-                .bookingMode(BOOKING_MODE_PAY_LATER)
                 .createdOn(now)
                 .updatedOn(now)
                 .createdBy(request.getPartnerCode())
@@ -78,9 +79,28 @@ public class PartnerBookingService {
 
         booking = bookingRepository.save(booking);
 
-        log.info("Partner booking created: referenceNo={}, displayId={}", referenceNo, displayId);
+        // Save partner-specific data in separate table
+        BookingPartner bookingPartner = BookingPartner.builder()
+                .bookingId(booking.getId())
+                .partnerCode(request.getPartnerCode())
+                .bookingMode(BOOKING_MODE_PAY_LATER)
+                .source(SOURCE_PARTNER)
+                .packageType(request.getPackageType())
+                .quoteId(request.getQuoteId())
+                .driverFirstName(request.getFirstName())
+                .driverLastName(request.getLastName())
+                .driverEmail(request.getEmail())
+                .driverPhone(request.getPhone())
+                .driverPassportNumber(request.getPassportNumber())
+                .driverNationality(request.getNationality())
+                .build();
 
-        return toResponse(booking, request.getFirstName(), request.getLastName(), request.getEmail());
+        bookingPartnerRepository.save(bookingPartner);
+
+        log.info("Partner booking created: referenceNo={}, displayId={}, partnerId={}",
+                referenceNo, displayId, bookingPartner.getId());
+
+        return toResponse(booking, bookingPartner);
     }
 
     @Transactional(readOnly = true)
@@ -88,7 +108,10 @@ public class PartnerBookingService {
         Booking booking = bookingRepository.findByReferenceNo(referenceNo)
                 .orElseThrow(() -> new BookingNotFoundException("referenceNo", referenceNo));
 
-        return toResponse(booking, null, null, null);
+        BookingPartner partner = bookingPartnerRepository.findByBookingId(booking.getId())
+                .orElseThrow(() -> new BookingNotFoundException("referenceNo", referenceNo));
+
+        return toResponse(booking, partner);
     }
 
     @Transactional
@@ -96,9 +119,8 @@ public class PartnerBookingService {
         Booking booking = bookingRepository.findByReferenceNo(referenceNo)
                 .orElseThrow(() -> new BookingNotFoundException("referenceNo", referenceNo));
 
-        if (!SOURCE_PARTNER.equals(booking.getSource())) {
-            throw new IllegalArgumentException("Booking " + referenceNo + " is not a partner booking");
-        }
+        BookingPartner partner = bookingPartnerRepository.findByBookingId(booking.getId())
+                .orElseThrow(() -> new BookingNotFoundException("referenceNo", referenceNo));
 
         if (!CANCELLABLE_STATUSES.contains(booking.getStatus())) {
             throw new IllegalStateException(
@@ -109,41 +131,51 @@ public class PartnerBookingService {
         booking.setUpdatedOn(LocalDateTime.now());
         bookingRepository.save(booking);
 
+        LocalDateTime cancelledAt = LocalDateTime.now();
+        partner.setCancelledAt(cancelledAt);
+        partner.setCancellationFee(BigDecimal.ZERO);
+        bookingPartnerRepository.save(partner);
+
         log.info("Partner booking cancelled: referenceNo={}", referenceNo);
 
         return CancelPartnerBookingResponse.builder()
                 .referenceNo(booking.getReferenceNo())
                 .status(BookingStatus.CANCELLED.name())
-                .partnerCode(booking.getPartnerCode())
+                .partnerCode(partner.getPartnerCode())
                 .cancellationFee(0.0)
                 .refundAmount(0.0)
-                .cancelledAt(LocalDateTime.now())
+                .cancelledAt(cancelledAt)
                 .build();
     }
 
     @Transactional(readOnly = true)
     public List<PartnerBookingResponse> listPartnerBookings(String partnerCode) {
-        List<Booking> bookings = bookingRepository.findByPartnerCode(partnerCode);
-        return bookings.stream()
-                .map(b -> toResponse(b, null, null, null))
+        List<BookingPartner> partners = bookingPartnerRepository.findByPartnerCode(partnerCode);
+        return partners.stream()
+                .map(bp -> {
+                    Booking booking = bookingRepository.findById(bp.getBookingId()).orElse(null);
+                    if (booking == null) return null;
+                    return toResponse(booking, bp);
+                })
+                .filter(r -> r != null)
                 .collect(Collectors.toList());
     }
 
-    private PartnerBookingResponse toResponse(Booking booking, String firstName, String lastName, String email) {
+    private PartnerBookingResponse toResponse(Booking booking, BookingPartner partner) {
         PartnerBookingResponse.PartnerBookingResponseBuilder builder = PartnerBookingResponse.builder()
                 .referenceNo(booking.getReferenceNo())
                 .displayId(booking.getDisplayId())
                 .status(booking.getStatus() != null ? booking.getStatus().name() : null)
-                .partnerCode(booking.getPartnerCode())
-                .bookingMode(booking.getBookingMode())
+                .partnerCode(partner.getPartnerCode())
+                .bookingMode(partner.getBookingMode())
                 .pickupDateTime(booking.getPickupDateTime())
                 .dropOffDateTime(booking.getDropOffDateTime())
                 .pickupBranchId(booking.getPickupBranchId())
                 .dropOffBranchId(booking.getDropOffBranchId())
                 .vehicleGroupId(booking.getVehicleGroupId())
-                .driverFirstName(firstName)
-                .driverLastName(lastName)
-                .driverEmail(email)
+                .driverFirstName(partner.getDriverFirstName())
+                .driverLastName(partner.getDriverLastName())
+                .driverEmail(partner.getDriverEmail())
                 .currency(CURRENCY_SAR)
                 .createdOn(booking.getCreatedOn());
 

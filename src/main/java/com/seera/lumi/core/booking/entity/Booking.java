@@ -79,14 +79,4 @@ public class Booking {
     @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "booking_price_id")
     private BookingPrice bookingPrice;
-
-    // NEW partner columns (nullable, won't break ultra)
-    @Column(name = "source")
-    private String source;
-
-    @Column(name = "partner_code")
-    private String partnerCode;
-
-    @Column(name = "booking_mode")
-    private String bookingMode;
 }
