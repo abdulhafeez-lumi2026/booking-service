@@ -1,0 +1,54 @@
+server:
+  port: 9996
+
+spring:
+  application:
+    name: lumi-core-booking-service
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/booking_service?useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    # IMPORTANT: Start from a high version to avoid conflicts with Liquibase
+    # Ultra-booking-service uses Liquibase, this uses Flyway with separate flyway_schema_history table
+    table: flyway_core_booking_history
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 5000
+        readTimeout: 10000
+  okhttp:
+    enabled: true
+
+api:
+  driver:
+    baseUrl: ${DRIVER_SERVICE_URL:http://localhost:8087}
+  pricing:
+    baseUrl: ${PRICING_SERVICE_URL:http://localhost:8188}
+  fleet:
+    baseUrl: ${FLEET_SERVICE_URL:http://localhost:8099}
+  partner:
+    baseUrl: ${PARTNER_SERVICE_URL:http://localhost:9997}

@@ -1,0 +1,38 @@
+package com.seera.lumi.core.booking.controller;
+
+import com.seera.lumi.core.booking.controller.request.CreatePartnerBookingRequest;
+import com.seera.lumi.core.booking.controller.response.CancelPartnerBookingResponse;
+import com.seera.lumi.core.booking.controller.response.PartnerBookingResponse;
+import com.seera.lumi.core.booking.service.PartnerBookingService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/internal/api/v2/bookings")
+@RequiredArgsConstructor
+public class PartnerBookingInternalController {
+
+    private final PartnerBookingService partnerBookingService;
+
+    @PostMapping("/partner")
+    public ResponseEntity<PartnerBookingResponse> createPartnerBooking(
+            @Valid @RequestBody CreatePartnerBookingRequest request) {
+        PartnerBookingResponse response = partnerBookingService.createPartnerBooking(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/partner/{referenceNo}")
+    public ResponseEntity<PartnerBookingResponse> getPartnerBooking(@PathVariable String referenceNo) {
+        PartnerBookingResponse response = partnerBookingService.getPartnerBooking(referenceNo);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/partner/{referenceNo}")
+    public ResponseEntity<CancelPartnerBookingResponse> cancelPartnerBooking(@PathVariable String referenceNo) {
+        CancelPartnerBookingResponse response = partnerBookingService.cancelPartnerBooking(referenceNo);
+        return ResponseEntity.ok(response);
+    }
+}
