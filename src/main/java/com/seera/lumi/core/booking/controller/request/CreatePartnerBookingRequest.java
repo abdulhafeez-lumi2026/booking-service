@@ -23,6 +23,8 @@ public class CreatePartnerBookingRequest {
 
     private String packageType; // "BASIC" or "FULL"
 
+    private String bookingMode; // "PAY_LATER" or "PAY_NOW" — from partner config
+
     @NotNull
     private Long pickupBranchId;
 

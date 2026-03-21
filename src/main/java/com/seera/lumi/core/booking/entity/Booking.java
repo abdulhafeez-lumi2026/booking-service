@@ -69,6 +69,9 @@ public class Booking {
     @Column(name = "user_platform")
     private String userPlatform;
 
+    @Column(name = "payment_type")
+    private String paymentType;
+
     @Column(name = "booking_source")
     @Enumerated(EnumType.STRING)
     private BookingSource bookingSource;

@@ -70,6 +70,7 @@ public class PartnerBookingService {
                 .dropOffBranchId(request.getDropOffBranchId())
                 .vehicleGroupId(request.getVehicleGroupId())
                 .status(BookingStatus.CREATED)
+                .paymentType(resolvePaymentType(request.getBookingMode()))
                 .bookingSource(BookingSource.PARTNER)
                 .bookingPrice(bookingPrice)
                 .createdOn(now)
@@ -159,6 +160,13 @@ public class PartnerBookingService {
                 })
                 .filter(r -> r != null)
                 .collect(Collectors.toList());
+    }
+
+    private String resolvePaymentType(String bookingMode) {
+        if ("PAY_NOW".equalsIgnoreCase(bookingMode)) {
+            return "CHECKOUT";
+        }
+        return "PAY_AT_BRANCH"; // default for PAY_LATER
     }
 
     private PartnerBookingResponse toResponse(Booking booking, BookingPartner partner) {
