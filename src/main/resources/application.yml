@@ -52,10 +52,10 @@ feign:
 
 api:
   driver:
-    baseUrl: ${DRIVER_SERVICE_URL:http://localhost:8087}
+    baseUrl: ${DRIVER_SERVICE_URL:http://lumi-ultra-driver-service.backend.svc}
   pricing:
-    baseUrl: ${PRICING_SERVICE_URL:http://localhost:8188}
+    baseUrl: ${PRICING_SERVICE_URL:http://lumi-core-pricing-service.core.svc.cluster.local}
   fleet:
-    baseUrl: ${FLEET_SERVICE_URL:http://localhost:8099}
+    baseUrl: ${FLEET_SERVICE_URL:http://lumi-core-fleet-service.core.svc.cluster.local}
   partner:
-    baseUrl: ${PARTNER_SERVICE_URL:http://localhost:9997}
+    baseUrl: ${PARTNER_SERVICE_URL:http://lumi-core-partner-service.core.svc.cluster.local}
