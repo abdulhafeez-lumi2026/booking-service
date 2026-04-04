@@ -1,5 +1,8 @@
 package com.seera.lumi.core.booking.service;
 
+import com.seera.lumi.core.booking.client.DriverClient;
+import com.seera.lumi.core.booking.client.request.CreateDriverRequest;
+import com.seera.lumi.core.booking.client.response.DriverResponse;
 import com.seera.lumi.core.booking.controller.request.CreatePartnerBookingRequest;
 import com.seera.lumi.core.booking.controller.response.CancelPartnerBookingResponse;
 import com.seera.lumi.core.booking.controller.response.PartnerBookingResponse;
@@ -38,10 +41,15 @@ public class PartnerBookingService {
 
     private final BookingRepository bookingRepository;
     private final BookingPartnerRepository bookingPartnerRepository;
+    private final DriverClient driverClient;
 
     @Transactional
     public PartnerBookingResponse createPartnerBooking(CreatePartnerBookingRequest request) {
         log.info("Creating partner booking for partner: {}, quoteId: {}", request.getPartnerCode(), request.getQuoteId());
+
+        // Find or create driver by passport number
+        String driverUId = resolveDriverUId(request);
+        log.info("Resolved driverUId={} for passport={}", driverUId, request.getPassportNumber());
 
         String referenceNo = "PB_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
         String displayId = "PB-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
@@ -69,6 +77,7 @@ public class PartnerBookingService {
                 .pickupBranchId(request.getPickupBranchId())
                 .dropOffBranchId(request.getDropOffBranchId())
                 .vehicleGroupId(request.getVehicleGroupId())
+                .driverUId(driverUId)
                 .status(BookingStatus.CREATED)
                 .paymentType(resolvePaymentType(request.getBookingMode()))
                 .bookingSource(BookingSource.PARTNER)
@@ -160,6 +169,45 @@ public class PartnerBookingService {
                 })
                 .filter(r -> r != null)
                 .collect(Collectors.toList());
+    }
+
+    private String resolveDriverUId(CreatePartnerBookingRequest request) {
+        String passportNumber = request.getPassportNumber();
+        if (passportNumber == null || passportNumber.isBlank()) {
+            log.warn("No passport number provided, skipping driver resolution");
+            return null;
+        }
+
+        try {
+            // Search for existing driver by passport number
+            Set<String> driverUIds = driverClient.findDriverUIdsByDocumentNumber(passportNumber);
+            if (driverUIds != null && !driverUIds.isEmpty()) {
+                String existingDriverUId = driverUIds.iterator().next();
+                log.info("Found existing driver by passport={}: driverUId={}", passportNumber, existingDriverUId);
+                return existingDriverUId;
+            }
+
+            // Create new driver with minimal info
+            log.info("No driver found for passport={}, creating new driver", passportNumber);
+            CreateDriverRequest createRequest = CreateDriverRequest.builder()
+                    .firstName(request.getFirstName())
+                    .lastName(request.getLastName())
+                    .email(request.getEmail())
+                    .mobileNumber(request.getPhone())
+                    .documents(List.of(
+                            CreateDriverRequest.DocumentRequest.builder()
+                                    .type("PASSPORT")
+                                    .documentNo(passportNumber)
+                                    .build()))
+                    .build();
+
+            DriverResponse driverResponse = driverClient.createDriver(createRequest);
+            log.info("Created new driver: driverUId={}", driverResponse.getDriverUId());
+            return driverResponse.getDriverUId();
+        } catch (Exception e) {
+            log.error("Failed to resolve driver for passport={}: {}", passportNumber, e.getMessage(), e);
+            return null;
+        }
     }
 
     private String resolvePaymentType(String bookingMode) {
