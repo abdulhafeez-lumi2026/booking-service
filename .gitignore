@@ -39,3 +39,7 @@ Thumbs.db
 ### Logs ###
 *.log
 logs/
+
+# Local dev config with credentials
+application-default.yml
+**/application-default.yml
